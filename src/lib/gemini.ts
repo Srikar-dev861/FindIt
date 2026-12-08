@@ -26,6 +26,20 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
+async function withTransientRetries<T>(operation: () => Promise<T>, label: string): Promise<T> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await withTimeout(operation(), EXTRACT_TIMEOUT_MS, label);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const transient = /\b503\b|UNAVAILABLE|\b429\b|RESOURCE_EXHAUSTED/i.test(message);
+      if (!transient || attempt === 2) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+    }
+  }
+  throw new Error(`${label} failed after retries.`);
+}
+
 function normalizeCategory(raw: string | null | undefined): ItemCategory | "Unknown" {
   if (!raw) return "Unknown";
   const match = ITEM_CATEGORIES.find((c) => c.toLowerCase() === raw.trim().toLowerCase());
@@ -92,8 +106,8 @@ export async function extractFoundItemAttributes(params: {
       });
     }
 
-    const response = await withTimeout(
-      ai.models.generateContent({
+    const response = await withTransientRetries(
+      () => ai.models.generateContent({
         model,
         contents: [{ role: "user", parts }],
         config: {
@@ -126,7 +140,6 @@ export async function extractFoundItemAttributes(params: {
           },
         },
       }),
-      EXTRACT_TIMEOUT_MS,
       "Gemini attribute extraction"
     );
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -26,11 +26,44 @@ import { ItemImage } from "@/components/ItemImage";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 
+async function prepareImageForAi(file: File): Promise<{ imageBase64: string; mimeType: string }> {
+  const bitmap = await createImageBitmap(file);
+  const maxDimension = 1600;
+  const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This browser could not prepare the photo for extraction.");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  const optimizedBlob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => blob ? resolve(blob) : reject(new Error("Could not prepare the photo for extraction.")),
+      "image/jpeg",
+      0.82
+    );
+  });
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read the photo for extraction."));
+    reader.onload = () => typeof reader.result === "string"
+      ? resolve(reader.result)
+      : reject(new Error("Could not read the photo for extraction."));
+    reader.readAsDataURL(optimizedBlob);
+  });
+  return { imageBase64: dataUrl.slice(dataUrl.indexOf(",") + 1), mimeType: optimizedBlob.type };
+}
+
 export default function ReportFoundPage() {
   const { notify } = useToast();
   const today = new Date().toISOString().slice(0, 10);
 
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [imageBase64, setImageBase64] = useState<string | null>(null);
+  const [imageMimeType, setImageMimeType] = useState<string | null>(null);
   const [imageName, setImageName] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [extracting, setExtracting] = useState(false);
@@ -53,9 +86,19 @@ export default function ReportFoundPage() {
   const [error, setError] = useState<string | null>(null);
   const [submittedItemId, setSubmittedItemId] = useState<string | null>(null);
   const [matches, setMatches] = useState<PublicMatch[]>([]);
+  const previewUrlRef = useRef<string | null>(null);
 
-  async function runExtraction(targetImageUrl: string | null, note: string) {
-    if (!targetImageUrl && !note.trim()) return;
+  useEffect(() => () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
+
+  async function runExtraction(
+    targetImageUrl: string | null,
+    note: string,
+    sourceImageBase64 = imageBase64,
+    sourceMimeType = imageMimeType
+  ) {
+    if (!targetImageUrl && !sourceImageBase64 && !note.trim()) return;
     setExtracting(true);
     setError(null);
     try {
@@ -63,7 +106,9 @@ export default function ReportFoundPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          imageUrl: targetImageUrl ?? undefined,
+          imageBase64: sourceImageBase64 ?? undefined,
+          mimeType: sourceMimeType ?? undefined,
+          imageUrl: sourceImageBase64 ? undefined : targetImageUrl ?? undefined,
           description: note || undefined,
         }),
       });
@@ -107,6 +152,13 @@ export default function ReportFoundPage() {
     setError(null);
 
     try {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = URL.createObjectURL(file);
+      setImagePreviewUrl(previewUrlRef.current);
+      const preparedImage = await prepareImageForAi(file);
+      setImageBase64(preparedImage.imageBase64);
+      setImageMimeType(preparedImage.mimeType);
+
       const fd = new FormData();
       fd.append("file", file);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
@@ -114,7 +166,7 @@ export default function ReportFoundPage() {
       if (!res.ok) throw new Error(data.error || "Upload failed");
       setImageUrl(data.image_url);
       setImageName(file.name);
-      await runExtraction(data.image_url, description);
+      await runExtraction(data.image_url, description, preparedImage.imageBase64, preparedImage.mimeType);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to upload image";
       setError(msg);
@@ -283,7 +335,7 @@ export default function ReportFoundPage() {
                   {/* outer 16px, p-4 around section; image uses 8px */}
                   <div className="overflow-hidden rounded-[8px] border border-border bg-background-secondary">
                     <ItemImage
-                      src={imageUrl}
+                      src={imagePreviewUrl || imageUrl}
                       alt="Uploaded found item"
                       className="h-52 w-full object-cover"
                     />
