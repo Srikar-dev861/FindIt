@@ -22,7 +22,8 @@ export async function POST(request: Request) {
   const user = await getAuthenticatedUser(request);
   if (!user) return NextResponse.json({ error: "Valid Firebase sign-in required." }, { status: 401 });
   const expiresIn = 5 * 24 * 60 * 60 * 1000;
-  const sessionCookie = await getFirebaseAdminAuth().createSessionCookie(idToken, { expiresIn });
+  const auth = await getFirebaseAdminAuth();
+  const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn });
   const response = NextResponse.json({ configured: true, user });
   response.cookies.set("__session", sessionCookie, {
     maxAge: expiresIn / 1000,

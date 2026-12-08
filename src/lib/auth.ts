@@ -22,7 +22,8 @@ export async function syncAuthUserProfile(params: {
 }): Promise<AuthenticatedUser> {
   const cleanEmail = params.email.trim().toLowerCase();
   const fallbackName = params.name?.trim() || cleanEmail.split("@")[0]?.replace(/[._-]+/g, " ") || "Campus User";
-  const ref = getFirebaseFirestore().collection("users").doc(params.id);
+  const firestore = await getFirebaseFirestore();
+  const ref = firestore.collection("users").doc(params.id);
   const snapshot = await ref.get();
   const existing = snapshot.data();
   const role: UserRole = isStaffEmail(cleanEmail)
@@ -43,7 +44,7 @@ export async function getAuthenticatedUser(request?: Request): Promise<Authentic
   if (!isFirebaseConfigured()) return null;
   const authorization = request?.headers.get("authorization") || "";
   try {
-    const auth = getFirebaseAdminAuth();
+    const auth = await getFirebaseAdminAuth();
     let decoded: { uid: string; email?: string; name?: string };
     if (authorization.toLowerCase().startsWith("bearer ")) {
       const token = authorization.slice(7).trim();

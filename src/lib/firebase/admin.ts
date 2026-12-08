@@ -1,12 +1,9 @@
 import "server-only";
-import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
-import { getStorage } from "firebase-admin/storage";
 import { getFirebaseBucket, getFirebaseProjectId, isFirebaseConfigured } from "@/lib/env";
 
-export function getFirebaseAdminApp() {
+export async function getFirebaseAdminApp() {
   if (!isFirebaseConfigured()) throw new Error("Firebase Admin credentials are not configured.");
+  const { cert, getApps, initializeApp } = await import("firebase-admin/app");
   const existing = getApps()[0];
   if (existing) return existing;
 
@@ -20,16 +17,28 @@ export function getFirebaseAdminApp() {
   });
 }
 
-export function getFirebaseAdminAuth() {
-  return getAuth(getFirebaseAdminApp());
+export async function getFirebaseAdminAuth() {
+  const [{ getAuth }, app] = await Promise.all([
+    import("firebase-admin/auth"),
+    getFirebaseAdminApp(),
+  ]);
+  return getAuth(app);
 }
 
-export function getFirebaseFirestore() {
-  return getFirestore(getFirebaseAdminApp());
+export async function getFirebaseFirestore() {
+  const [{ getFirestore }, app] = await Promise.all([
+    import("firebase-admin/firestore"),
+    getFirebaseAdminApp(),
+  ]);
+  return getFirestore(app);
 }
 
-export function getFirebaseAdminStorage() {
-  return getStorage(getFirebaseAdminApp());
+export async function getFirebaseAdminStorage() {
+  const [{ getStorage }, app] = await Promise.all([
+    import("firebase-admin/storage"),
+    getFirebaseAdminApp(),
+  ]);
+  return getStorage(app);
 }
 
 type Filter = { field: string; op: string; value: unknown };
@@ -104,10 +113,11 @@ class CollectionQuery implements PromiseLike<Result> {
 
   private async execute(): Promise<Result> {
     try {
-      const collection = getFirebaseFirestore().collection(this.collectionName);
+      const firestore = await getFirebaseFirestore();
+      const collection = firestore.collection(this.collectionName);
       if (this.action === "insert" || this.action === "upsert") {
         const rows = Array.isArray(this.payload) ? this.payload : [this.payload];
-        const batch = getFirebaseFirestore().batch();
+        const batch = firestore.batch();
         for (const row of rows) {
           const id = String(row.id);
           const ref = collection.doc(id);
@@ -133,7 +143,7 @@ class CollectionQuery implements PromiseLike<Result> {
       if (this.maxRows != null) rows = rows.slice(0, this.maxRows);
 
       if (this.action === "update" || this.action === "delete") {
-        const batch = getFirebaseFirestore().batch();
+        const batch = firestore.batch();
         for (const row of rows) {
           const ref = collection.doc(String(row.id));
           if (this.action === "delete") batch.delete(ref);
@@ -153,9 +163,5 @@ class CollectionQuery implements PromiseLike<Result> {
 }
 
 export function getFirebaseAdminClient() {
-  return {
-    from: (collection: string) => new CollectionQuery(collection),
-    auth: getFirebaseAdminAuth(),
-    firestore: getFirebaseFirestore(),
-  };
+  return { from: (collection: string) => new CollectionQuery(collection) };
 }

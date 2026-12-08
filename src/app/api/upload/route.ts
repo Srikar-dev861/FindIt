@@ -47,7 +47,8 @@ export async function POST(request: Request) {
       const bucketName = getFirebaseBucket();
       const objectPath = `reports/${filename}`;
       const downloadToken = crypto.randomUUID();
-      const bucket = getFirebaseAdminStorage().bucket(bucketName);
+      const storage = await getFirebaseAdminStorage();
+      const bucket = storage.bucket(bucketName);
       await bucket.file(objectPath).save(bytes, {
         resumable: false,
         metadata: {
