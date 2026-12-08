@@ -117,14 +117,12 @@ export default function ReportFoundPage() {
 
       setExtraction(data);
       if (data.ai_used) {
-        if (data.category !== "Unknown") setCategory(data.category);
-        if (data.object_name) setName(data.object_name);
-        if (data.brand) setBrand(data.brand);
-        if (data.main_color) setColor(data.main_color);
-        if (data.secondary_color) setSecondaryColor(data.secondary_color);
-        if (data.visible_identifying_features) {
-          setIdentifyingFeatures(data.visible_identifying_features);
-        }
+        setCategory(data.category === "Unknown" ? "Other" : data.category);
+        setName(data.object_name ?? "");
+        setBrand(data.brand ?? "");
+        setColor(data.main_color ?? "");
+        setSecondaryColor(data.secondary_color ?? "");
+        setIdentifyingFeatures(data.visible_identifying_features ?? "");
         notify({
           type: "success",
           title: "Gemini extracted visible attributes",
@@ -150,6 +148,13 @@ export default function ReportFoundPage() {
     if (!file) return;
     setUploading(true);
     setError(null);
+    setExtraction(null);
+    setName("");
+    setCategory("Other");
+    setBrand("");
+    setColor("");
+    setSecondaryColor("");
+    setIdentifyingFeatures("");
 
     try {
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
