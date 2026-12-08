@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-secondary: var(--background-secondary);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success-text);
+
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
+
+  --color-error: var(--error);
+  --color-error-soft: var(--error-soft);
+  --color-error-text: var(--error-text);
+
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info-text);
+
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --background: #F4F5F8;
+  --background-secondary: #F1F3F6;
+  --surface: #FFFFFF;
+  --elevated: #FFFFFF;
+
+  --foreground: #111827;
+  --muted: #6B7280;
+
+  --border: #E2E5EB;
+  --border-strong: #9CA3AF;
+
+  --brand: #1F2937;
+  --brand-hover: #111827;
+  --on-brand: #FFFFFF;
+
+  --success: #059669;
+  --success-soft: #DCFCE7;
+  --success-text: #047857;
+
+  --warning: #D97706;
+  --warning-soft: #FEF3C7;
+  --warning-text: #B45309;
+
+  --error: #DC2626;
+  --error-soft: #FEE2E2;
+  --error-text: #B91C1C;
+
+  --info: #0891B2;
+  --info-soft: #E0F2FE;
+  --info-text: #0369A1;
+
+  --findit-radius-outer: 16px;
+  --findit-radius-inner: 8px;
+  --findit-radius-button: 8px;
+}
+
+.dark {
+  --background: #0B1120;
+  --background-secondary: #1E293B;
+  --surface: #131C2E;
+  --elevated: #1E293B;
+
+  --foreground: #F8FAFC;
+  --muted: #94A3B8;
+
+  --border: #263244;
+  --border-strong: #475569;
+
+  --brand: #F8FAFC;
+  --brand-hover: #E2E8F0;
+  --on-brand: #0F172A;
+
+  --success: #10B981;
+  --success-soft: rgba(16, 185, 129, 0.16);
+  --success-text: #34D399;
+
+  --warning: #F59E0B;
+  --warning-soft: rgba(245, 158, 11, 0.16);
+  --warning-text: #FBBF24;
+
+  --error: #EF4444;
+  --error-soft: rgba(239, 68, 68, 0.16);
+  --error-text: #F87171;
+
+  --info: #38BDF8;
+  --info-soft: rgba(56, 189, 248, 0.16);
+  --info-text: #38BDF8;
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    transition-timing-function: step-end !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--border-strong);
+}

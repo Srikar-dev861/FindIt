@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The app accesses Firestore through server routes using the Admin SDK.
+    // Admin SDK calls bypass these rules; browser clients cannot read private item data.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
