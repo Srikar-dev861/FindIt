@@ -299,8 +299,8 @@ export default function AdminDashboardPage() {
   );
 
   const authBlocked =
-    Boolean(status?.authRequired) &&
-    (!currentUser || (currentUser.role !== "staff" && currentUser.role !== "admin"));
+    !status?.authRequired ||
+    !currentUser || (currentUser.role !== "staff" && currentUser.role !== "admin");
 
   if (!loading && authBlocked) {
     return (
@@ -312,21 +312,27 @@ export default function AdminDashboardPage() {
             </span>
             <div className="flex flex-col gap-1">
               <h1 className="font-display text-lg font-semibold text-foreground">
-                {currentUser ? "Staff access required" : "Sign in required for Campus Desk"}
+                {!status?.authRequired
+                  ? "Campus Desk is not configured"
+                  : currentUser
+                    ? "Staff access required"
+                    : "Sign in required for Campus Desk"}
               </h1>
               <p className="text-sm text-muted">
-                {currentUser
-                  ? `Signed in as ${currentUser.email} (${currentUser.role}). Unauthorized students cannot approve or reject ownership claims.`
-                  : "Sign in with an authorized campus staff account to review claims and approve handovers."}
+                {!status?.authRequired
+                  ? "Staff review is disabled until Firebase authentication is configured. Demo data and unauthenticated approvals are not available on this deployment."
+                  : currentUser
+                    ? `Signed in as ${currentUser.email} (${currentUser.role}). Only authorized staff can approve or reject ownership claims.`
+                    : "Sign in with an authorized campus staff account to review claims and approve handovers."}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 px-6 py-4">
-            <Button asChild size="sm">
+            {status?.authRequired && <Button asChild size="sm">
               <Link href="/login?next=/admin">
                 {currentUser ? "Switch account" : "Sign in as staff"}
               </Link>
-            </Button>
+            </Button>}
             <Button asChild size="sm" variant="outline">
               <Link href="/explore">Return to Explore</Link>
             </Button>

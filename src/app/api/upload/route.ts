@@ -78,8 +78,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json(
       {
-          image_url: isVercel ? `/api/uploads/${filename}` : `/uploads/${filename}`,
-          storage: isVercel ? "vercel-temp" : "local",
+        image_url: isVercel ? `/api/uploads/${filename}` : `/uploads/${filename}`,
+        storage: isVercel ? "vercel-temp" : "local",
         mime_type: file.type,
         size: file.size,
       },

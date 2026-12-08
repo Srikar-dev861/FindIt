@@ -125,9 +125,6 @@ function LoginContent() {
             <Button asChild size="sm">
               <Link href="/explore">Continue to Explore</Link>
             </Button>
-            <Button asChild size="sm" variant="outline">
-              <Link href="/admin">Open Demo Admin</Link>
-            </Button>
           </div>
         </section>
       ) : session.user ? (

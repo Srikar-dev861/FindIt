@@ -62,7 +62,9 @@ export function getSystemStatus(): SystemStatus {
     storageMode: firebase ? "firebase" : "sqlite_demo",
     storageLabel: firebase
       ? "Firebase Firestore + Storage"
-      : "Local SQLite (Demo Mode)",
+      : process.env.VERCEL === "1"
+        ? "Demo data only · Production storage not configured"
+        : "Local SQLite (Demo Mode)",
     geminiConfigured,
     geminiModel,
     aiLabel: geminiConfigured
